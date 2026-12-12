@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ครัวแม่ศรี แกงใต้</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="brand-title">ครัวแม่ศรี แกงใต้</h1>
+    </div>
+  </header>
+
+  <div class="controls-bar-wrap">
+    <div class="container controls-bar">
+      <div class="search-row">
+        <label class="search-field" for="search-input">
+          <span class="sr-only">ค้นหาชื่อเมนูหรือส่วนผสม</span>
+          <svg class="search-glyph" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75"/>
+            <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            placeholder="ค้นเมนู..."
+            autocomplete="off"
+          >
+        </label>
+        <label class="mild-toggle">
+          <input type="checkbox" id="non-spicy-only">
+          <span>ไม่เผ็ด</span>
+        </label>
+      </div>
+
+      <div class="category-tabs" role="tablist" aria-label="หมวดหมู่เมนู">
+        <button type="button" class="tab-btn is-active" data-category="all" role="tab" aria-selected="true">ทั้งหมด</button>
+        <button type="button" class="tab-btn" data-category="curry" role="tab" aria-selected="false">แกง &amp; ต้ม</button>
+        <button type="button" class="tab-btn" data-category="stirfry" role="tab" aria-selected="false">ผัด &amp; ยำ</button>
+        <button type="button" class="tab-btn" data-category="fried" role="tab" aria-selected="false">ของทอด &amp; ไข่</button>
+        <button type="button" class="tab-btn" data-category="single" role="tab" aria-selected="false">จานเดียว &amp; เส้น</button>
+        <button type="button" class="tab-btn" data-category="snack" role="tab" aria-selected="false">ทานเล่น &amp; ของหวาน</button>
+        <button type="button" class="tab-btn" data-category="drink" role="tab" aria-selected="false">เครื่องดื่ม</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <div class="results-meta" id="results-meta" hidden>
+      <span id="results-count"></span>
+      <span id="active-filter-note" class="filter-note"></span>
+    </div>
+
+    <section class="menu-grid" id="menu-grid" aria-label="รายการอาหารและเครื่องดื่ม"></section>
+
+    <div class="empty-state" id="empty-state" hidden>
+      <p class="empty-title">ไม่พบเมนู</p>
+      <p class="empty-sub">ลองล้างคำค้นหรือเปลี่ยนหมวดหมู่</p>
+      <button type="button" class="btn btn-outline" id="reset-filters-btn">แสดงเมนูทั้งหมด</button>
+    </div>
+
+    <footer class="page-footer">
+      <button type="button" class="btn-link" id="open-address-btn">โพย &amp; ที่อยู่จัดส่ง</button>
+      <button type="button" class="btn-link" id="open-payment-btn">QR จ่ายเงิน</button>
+      <button type="button" class="btn-link" id="open-manage-btn">จัดการเมนู</button>
+    </footer>
+  </main>
+
+  <footer class="order-dock" id="order-dock" aria-label="โพยสำหรับคัดลอกส่ง LINE" hidden>
+    <div class="container order-dock-inner">
+      <button type="button" class="order-preview-btn" id="open-order-btn">
+        <span class="order-summary-line" id="order-summary-line">0 รายการ</span>
+        <span class="order-preview-line" id="order-preview-line"></span>
+      </button>
+      <div id="line-order-source" class="sr-only" aria-hidden="true"></div>
+
+      <div class="copy-wrap">
+        <button
+          type="button"
+          class="btn btn-line copy-button"
+          id="dock-copy-btn"
+          command="--copy"
+          commandfor="line-order-source"
+        >
+          คัดลอกส่ง LINE
+        </button>
+        <span class="copy-tip" role="status"></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal 1: Dish Details & Customize -->
+  <dialog id="dish-dialog" closedby="any" aria-labelledby="dish-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="dish-dialog-title" class="dialog-title">ชื่อเมนู</h1>
+        <form method="dialog">
+          <button type="submit" class="btn-icon-close" aria-label="ปิดหน้าต่าง">✕</button>
+        </form>
+      </div>
+
+      <div class="dish-dialog-body">
+        <figure class="dish-hero-media">
+          <img id="dish-dialog-img" src="" alt="" loading="eager">
+        </figure>
+
+        <div class="dish-dialog-info">
+          <p class="dish-meta-line" id="dish-dialog-meta"></p>
+          <p class="dish-desc-main" id="dish-dialog-summary"></p>
+          <p class="dish-desc-note" id="dish-dialog-note"></p>
+        </div>
+
+        <form id="dish-customize-form" class="customize-form">
+          <div class="option-group" id="box-dishes-group" hidden>
+            <span class="field-label">กับข้าวในกล่องนี้ (กด × เพื่อเอาออก)</span>
+            <div class="check-chips" id="box-dishes-chips"></div>
+          </div>
+
+          <fieldset class="option-group" id="variant-group" hidden>
+            <legend>เลือกแบบ / เนื้อสัตว์</legend>
+            <div class="radio-chips" id="variant-chips"></div>
+          </fieldset>
+
+          <fieldset class="option-group" id="serving-mode-group">
+            <legend>รูปแบบการสั่ง</legend>
+            <div class="radio-chips">
+              <label class="chip-option" id="join-box-option" hidden>
+                <input type="radio" name="servingMode" value="join_box">
+                <span id="join-box-label">ราดรวมกับกล่องเดิม</span>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="servingMode" value="new_rice" checked>
+                <span id="new-rice-label">ราดข้าว 50฿</span>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="servingMode" value="side_bag">
+                <span>เป็นกับ 60฿</span>
+              </label>
+              <label class="chip-option" id="topping-mode-option" hidden>
+                <input type="radio" name="servingMode" value="topping">
+                <span id="topping-mode-label">Topping</span>
+              </label>
+            </div>
+            <p class="inline-hint" id="rice-box-full-hint" hidden>กล่องล่าสุดครบ 4 อย่างแล้ว รายการนี้จะเริ่มเป็นกล่องใหม่</p>
+          </fieldset>
+
+          <fieldset class="option-group" id="modifier-group">
+            <legend id="modifier-legend">ตัวเลือกเพิ่มเติม</legend>
+            <div class="check-chips" id="modifier-chips"></div>
+            <details class="more-modifiers" id="more-modifiers-wrap" hidden>
+              <summary>Topping และตัวเลือกอื่น</summary>
+              <div class="check-chips" id="extra-modifier-chips"></div>
+            </details>
+          </fieldset>
+
+          <div class="option-group">
+            <label class="field-label" for="dish-custom-note">หมายเหตุ</label>
+            <input type="text" id="dish-custom-note" name="customNote" placeholder="เช่น ไม่เอาเครื่องใน, น้ำน้อยๆ">
+          </div>
+
+          <div class="qty-row" id="qty-row">
+            <span>จำนวน</span>
+            <div class="qty-stepper">
+              <button type="button" class="btn-step" id="qty-minus" aria-label="ลดจำนวน">−</button>
+              <output id="qty-value">1</output>
+              <button type="button" class="btn-step" id="qty-plus" aria-label="เพิ่มจำนวน">+</button>
+            </div>
+          </div>
+
+          <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary btn-full" id="confirm-add-dish-btn">เพิ่มลงโพย</button>
+            <button type="button" class="btn btn-quiet danger-text" id="remove-dish-btn" hidden>ลบออกจากโพย</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 2: Full Order Slip & Edit Before Copy -->
+  <dialog id="order-dialog" closedby="any" aria-labelledby="order-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="order-dialog-title" class="dialog-title">โพยสั่งอาหาร</h1>
+        <form method="dialog">
+          <button type="submit" class="btn-icon-close" aria-label="ปิดหน้าต่าง">✕</button>
+        </form>
+      </div>
+
+      <div class="order-dialog-body">
+        <div class="order-items-section" id="order-items-section">
+          <div class="section-row">
+            <h2 class="sub-heading">รายการ <span id="order-modal-total" class="modal-total-text"></span></h2>
+            <button type="button" class="btn-link" id="clear-order-btn">ล้างโพย</button>
+          </div>
+          <ul class="order-items-list" id="order-items-list"></ul>
+        </div>
+        <p class="empty-order-msg" id="empty-order-msg" hidden>ยังไม่มีรายการในโพย</p>
+
+        <div class="address-box">
+          <label class="field-label" for="delivery-address-input">ที่อยู่จัดส่ง</label>
+          <div class="address-input-row">
+            <input
+              type="text"
+              id="delivery-address-input"
+              placeholder="เช่น ส่ง ยูไลฟ์ ตึก 1"
+            >
+            <label class="inline-check">
+              <input type="checkbox" id="include-address-check" checked>
+              <span>แนบในโพย</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="slip-preview-box">
+          <div class="section-row">
+            <label class="field-label" for="final-order-textarea">ข้อความสำหรับส่ง LINE</label>
+            <button type="button" class="btn-link" id="sync-preview-btn">รีเซ็ตข้อความ</button>
+          </div>
+          <textarea id="final-order-textarea" rows="5"></textarea>
+        </div>
+
+        <p class="warn-banner" id="order-warning-banner" role="status" hidden></p>
+
+        <div class="dialog-actions copy-dialog-actions">
+          <div class="copy-wrap copy-wrap-full">
+            <button
+              type="button"
+              class="btn btn-line btn-full copy-button"
+              id="modal-copy-btn"
+              command="--copy"
+              commandfor="final-order-textarea"
+            >
+              คัดลอกส่ง LINE
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </div>
+        </div>
+
+        <dl class="order-info-list" id="order-pricing-summary">
+          <div class="order-info-row">
+            <dt>ราคา</dt>
+            <dd>ราดข้าว 1–4 อย่าง 50 / 55 / 60 / 70฿ · เป็นกับ 60฿</dd>
+          </div>
+          <div class="order-info-row">
+            <dt>จัดส่ง</dt>
+            <dd>ขั้นต่ำ 50฿ · ส่งฟรี ซ.7, 9, 11, 13, 19 · วัดกำแพง 15฿</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 3: Manage / Add Custom Menu -->
+  <dialog id="manage-dialog" closedby="any" aria-labelledby="manage-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="manage-dialog-title" class="dialog-title">จัดการเมนูครัวแม่ศรี</h1>
+        <form method="dialog">
+          <button type="submit" class="btn-icon-close" aria-label="ปิดหน้าต่าง">✕</button>
+        </form>
+      </div>
+
+      <div class="manage-dialog-body">
+        <form id="add-dish-form" class="manage-form">
+          <h2 class="sub-heading">เพิ่มเมนูใหม่</h2>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="new-dish-name">ชื่อเมนู *</label>
+              <input type="text" id="new-dish-name" required placeholder="เช่น แกงคั่วซี่โครงหมู">
+            </div>
+            <div>
+              <label class="field-label" for="new-dish-category">หมวดหมู่</label>
+              <select id="new-dish-category">
+                <option value="curry">แกง &amp; ต้ม (ราดข้าว / เป็นกับ)</option>
+                <option value="stirfry">ผัด &amp; ยำ (ราดข้าว / เป็นกับ)</option>
+                <option value="fried">ของทอด &amp; ไข่</option>
+                <option value="single">จานเดียว &amp; เส้น</option>
+                <option value="snack">ทานเล่น &amp; ของหวาน</option>
+                <option value="drink">เครื่องดื่ม</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="new-dish-spice">ระดับความเผ็ด</label>
+              <select id="new-dish-spice">
+                <option value="0">ไม่เผ็ด</option>
+                <option value="1">เผ็ดน้อย</option>
+                <option value="2">เผ็ดกลาง</option>
+                <option value="3">เผ็ดจัด</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="new-dish-price">ราคา (บาท ถ้าไม่ใช่กับข้าว)</label>
+              <input type="number" id="new-dish-price" min="0" step="5" placeholder="เช่น 60">
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="new-dish-aliases">คำค้น / ชื่อย่อที่ร้านชอบพิมพ์</label>
+            <input type="text" id="new-dish-aliases" placeholder="คั่นด้วยจุลภาค เช่น แกงคั่ว, ซี่โครงหมู">
+          </div>
+
+          <div>
+            <label class="field-label" for="new-dish-summary">คำอธิบายสั้นๆ (หน้าตา / รสชาติ)</label>
+            <input type="text" id="new-dish-summary" required placeholder="เช่น ซี่โครงหมูเคี่ยวพริกแกงคั่วกะทิ หอมใบมะกรูด เผ็ดกลาง">
+          </div>
+
+          <div>
+            <label class="field-label" for="new-dish-image-url">ลิงก์รูปภาพ หรือเลือกรูปจากเครื่อง</label>
+            <div class="image-input-stack">
+              <input type="url" id="new-dish-image-url" placeholder="https://... (ถ้าเว้นว่างจะใช้รูปตัวอย่าง)">
+              <input type="file" id="new-dish-image-file" accept="image/*">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">เพิ่มเข้าเมนู</button>
+        </form>
+
+        <hr class="divider">
+
+        <div class="data-tools">
+          <h2 class="sub-heading">สำรองข้อมูลเมนู</h2>
+          <p class="muted-note">เก็บข้อมูลไว้ในเครื่องนี้ ส่งออกเป็นไฟล์ .json เพื่อย้ายไปเปิดบนมือถือได้</p>
+          <div class="tool-buttons">
+            <button type="button" class="btn btn-outline" id="export-json-btn">Export เมนู (.json)</button>
+            <label class="btn btn-outline file-btn">
+              Import เมนู (.json)
+              <input type="file" id="import-json-input" accept="application/json" hidden>
+            </label>
+            <button type="button" class="btn btn-quiet danger-text" id="reset-menu-btn">รีเซ็ตเมนูเป็นค่าเริ่มต้น</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 4: Confirmation & Warning Prompt -->
+  <dialog id="confirm-dialog" class="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <div class="confirm-shell">
+      <h2 id="confirm-dialog-title" class="confirm-title">ยืนยันการทำรายการ</h2>
+      <p id="confirm-dialog-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-outline" id="confirm-cancel-btn">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="confirm-ok-btn">ยืนยัน</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 5: Payment QR Prompt -->
+  <dialog id="payment-dialog" class="payment-dialog" closedby="any" aria-labelledby="payment-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="payment-dialog-title" class="dialog-title">สแกนจ่ายเงิน</h1>
+        <form method="dialog">
+          <button type="submit" class="btn-icon-close" aria-label="ปิดหน้าต่าง">✕</button>
+        </form>
+      </div>
+
+      <div class="payment-dialog-body">
+        <div class="payment-summary">
+          <span class="payment-status" id="payment-status-badge" hidden>คัดลอกโพยส่ง LINE แล้ว</span>
+          <p class="payment-amount" id="payment-amount-line" hidden></p>
+          <p class="payment-hint">วางข้อความในแชท LINE แล้วสแกนจ่ายผ่านแอปธนาคารได้เลย</p>
+        </div>
+
+        <figure class="payment-qr-frame">
+          <img
+            src="assets/payment-qr.jpg"
+            alt="QR Code พร้อมเพย์ ครัวแม่ศรี หรอยแรงแกงใต้ บัญชี นาย พชร ปิ่นสวัสดิ์"
+            loading="eager"
+          >
+        </figure>
+
+        <div class="payment-actions">
+          <a href="assets/payment-qr.jpg" download="maesri-payment-qr.jpg" class="btn btn-outline">บันทึกรูป QR</a>
+          <button type="button" class="btn btn-primary" id="close-payment-btn">เสร็จสิ้น</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="menu-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
