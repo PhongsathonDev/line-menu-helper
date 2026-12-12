@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# data and generated files
+data/raw/
+data/processed/
+models/
+scratch/
+dist/
+*.log
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
