@@ -52,6 +52,19 @@ window.DEFAULT_MENU_ITEMS = [
     image: 'assets/dishes/panang.jpg'
   },
   {
+    id: 'kaeng-khua-clam',
+    name: 'แกงคั่วหอยลายใบชะพลู',
+    aliases: ['แกงคั่วหอยลายใบชะพลู', 'แกงคั่วหอยลาย', 'แกงหอยลาย'],
+    category: 'curry',
+    categoryLabel: 'แกง & ต้ม',
+    orderMode: 'rice_or_side',
+    spice: 2,
+    spiceLabel: 'เผ็ดกลาง',
+    summary: 'แกงคั่วกะทิใต้สีส้มข้นใส่เนื้อหอยลายและใบชะพลู รสเผ็ดมันเข้มข้น',
+    tasteNote: '',
+    image: 'assets/dishes/kaeng-khua-clam.jpg'
+  },
+  {
     id: 'massaman',
     name: 'มัสมั่นไก่',
     aliases: ['มัสมั่นไก่', 'มัสมั่น', 'ข้าวมัสมั่น'],
@@ -89,6 +102,32 @@ window.DEFAULT_MENU_ITEMS = [
     summary: 'ต้มยำน้ำใสไม่ใส่กะทิ ใส่ขาหมูและเห็ดชิเมจิ รสเปรี้ยวเผ็ด',
     tasteNote: 'ขอร้าน "น้ำเยอะๆ" ได้',
     image: 'assets/dishes/tom-yum.jpg'
+  },
+  {
+    id: 'tom-yum-thick',
+    name: 'ต้มยำน้ำข้นขาหมูเห็ดชิเมจิ',
+    aliases: ['ต้มยำน้ำข้นขาหมูเห็ดชิเมจิ', 'ต้มยำน้ำข้นขาหมู', 'ต้มยำน้ำข้น'],
+    category: 'curry',
+    categoryLabel: 'แกง & ต้ม',
+    orderMode: 'rice_or_side',
+    spice: 2,
+    spiceLabel: 'เผ็ดกลาง',
+    summary: 'ต้มยำน้ำข้นรสจัดจ้านใส่ขาหมูและเห็ดชิเมจิ เปรี้ยวเผ็ดมัน',
+    tasteNote: 'ขอร้าน "น้ำเยอะๆ" ได้',
+    image: 'assets/dishes/tom-yum-thick.jpg'
+  },
+  {
+    id: 'kaeng-jued-tofu-pork',
+    name: 'ต้มจืดเต้าหู้หมูสับ',
+    aliases: ['ต้มจืดเต้าหู้หมูสับ', 'ต้มจืด', 'แกงจืดเต้าหู้หมูสับ'],
+    category: 'curry',
+    categoryLabel: 'แกง & ต้ม',
+    orderMode: 'rice_or_side',
+    spice: 0,
+    spiceLabel: 'ไม่เผ็ด',
+    summary: 'น้ำซุปใสซดคล่องคอ ใส่เต้าหู้ไข่ หมูสับปั้นก้อน และผัก',
+    tasteNote: '',
+    image: 'assets/dishes/kaeng-jued-tofu-pork.jpg'
   },
   {
     id: 'kaeng-som-bamboo',
@@ -328,6 +367,58 @@ window.DEFAULT_MENU_ITEMS = [
     tasteNote: '',
     image: 'assets/dishes/tofu-tamarind.jpg'
   },
+  {
+    id: 'pad-ped-catfish',
+    name: 'ผัดเผ็ดปลาดุกทอด',
+    aliases: ['ผัดเผ็ดปลาดุกทอด', 'ผัดเผ็ดปลาดุก'],
+    category: 'stirfry',
+    categoryLabel: 'ผัด & ยำ',
+    orderMode: 'rice_or_side',
+    spice: 3,
+    spiceLabel: 'เผ็ดจัด',
+    summary: 'ปลาดุกทอดกรอบผัดพริกแกงเผ็ด ใส่กระชาย พริกไทยอ่อน และใบกะเพรา',
+    tasteNote: '',
+    image: 'assets/dishes/pad-ped-catfish.jpg'
+  },
+  {
+    id: 'pla-black-pepper',
+    name: 'ปลากระพงทอดผัดพริกไทยดำ',
+    aliases: ['ปลากระพงทอดผัดพริกไทยดำ', 'ปลากะพงผัดพริกไทยดำ'],
+    category: 'stirfry',
+    categoryLabel: 'ผัด & ยำ',
+    orderMode: 'rice_or_side',
+    spice: 1,
+    spiceLabel: 'เผ็ดน้อย',
+    summary: 'เนื้อปลากะพงทอดชิ้นผัดซอสพริกไทยดำ ใส่พริกหวานและหอมใหญ่',
+    tasteNote: '',
+    image: 'assets/dishes/pla-black-pepper.jpg'
+  },
+  {
+    id: 'chicken-chili-salt',
+    name: 'ไก่ทอดคั่วพริกเกลือ',
+    aliases: ['ไก่ทอดคั่วพริกเกลือ', 'ไก่คั่วพริกเกลือ'],
+    category: 'stirfry',
+    categoryLabel: 'ผัด & ยำ',
+    orderMode: 'rice_or_side',
+    spice: 2,
+    spiceLabel: 'เผ็ดกลาง',
+    summary: 'ไก่ทอดชิ้นกรอบคั่วพริกขี้หนู กระเทียมเจียว และเกลือ เค็มเผ็ดหอมกระเทียม',
+    tasteNote: '',
+    image: 'assets/dishes/chicken-chili-salt.jpg'
+  },
+  {
+    id: 'liver-garlic-chive',
+    name: 'ตับไก่ผัดดอกหอม',
+    aliases: ['ตับไก่ผัดดอกหอม'],
+    category: 'stirfry',
+    categoryLabel: 'ผัด & ยำ',
+    orderMode: 'rice_or_side',
+    spice: 0,
+    spiceLabel: 'ไม่เผ็ด',
+    summary: 'ตับไก่ผัดน้ำมันหอยใส่ดอกหอม รสเค็มหวานกลมกล่อม',
+    tasteNote: '',
+    image: 'assets/dishes/liver-garlic-chive.jpg'
+  },
 
   // ========================
   // 3. ของทอด & ไข่ (fried)
@@ -518,6 +609,46 @@ window.DEFAULT_MENU_ITEMS = [
     summary: 'ไข่เค็มดิบทอดแบบไข่ดาว 20฿',
     tasteNote: '',
     image: 'assets/dishes/kai-kem-dao.jpg'
+  },
+  {
+    id: 'catfish-tamarind',
+    name: 'ปลาดุกทอดซอสมะขาม',
+    aliases: ['ปลาดุกทอดซอสมะขาม'],
+    category: 'fried',
+    categoryLabel: 'ของทอด & ไข่',
+    orderMode: 'rice_or_side',
+    spice: 0,
+    spiceLabel: 'ไม่เผ็ด',
+    summary: 'ปลาดุกทอดกรอบราดซอสมะขามเปียกหวานอมเปรี้ยว โรยหอมเจียว',
+    tasteNote: '',
+    image: 'assets/dishes/catfish-tamarind.jpg'
+  },
+  {
+    id: 'catfish-chili-sauce',
+    name: 'ปลาดุกทอดราดพริก',
+    aliases: ['ปลาดุกทอดราดพริก'],
+    category: 'fried',
+    categoryLabel: 'ของทอด & ไข่',
+    orderMode: 'rice_or_side',
+    spice: 2,
+    spiceLabel: 'เผ็ดกลาง',
+    summary: 'ปลาดุกหั่นชิ้นทอดกรอบราดซอสพริกสามรสเข้มข้น เผ็ดหวานเค็ม',
+    tasteNote: '',
+    image: 'assets/dishes/catfish-chili-sauce.jpg'
+  },
+  {
+    id: 'fried-drumette-salt',
+    name: 'น่องเล็กไก่ทอดเกลือ',
+    aliases: ['น่องเล็กไก่ทอดเกลือ', 'ไก่ทอดเกลือ', 'น่องเล็ก'],
+    category: 'fried',
+    categoryLabel: 'ของทอด & ไข่',
+    orderMode: 'plain',
+    price: 20,
+    spice: 0,
+    spiceLabel: 'ไม่เผ็ด',
+    summary: 'น่องเล็กไก่หมักเกลือทอดกรอบ ชิ้นละ 20฿',
+    tasteNote: '',
+    image: 'assets/dishes/fried-drumette-salt.jpg'
   },
 
   // ========================
@@ -831,6 +962,20 @@ window.DEFAULT_MENU_ITEMS = [
     summary: 'ใส่ถุง 10฿, ใส่ถ้วย+ช้อนส้อม 15฿',
     tasteNote: '',
     image: 'assets/dishes/plain-rice.jpg'
+  },
+  {
+    id: 'sticky-rice',
+    name: 'ข้าวเหนียว',
+    aliases: ['ข้าวเหนียว'],
+    category: 'single',
+    categoryLabel: 'จานเดียว & เส้น',
+    orderMode: 'plain',
+    price: 10,
+    spice: 0,
+    spiceLabel: 'ไม่เผ็ด',
+    summary: 'ข้าวเหนียวนึ่งร้อน 10฿',
+    tasteNote: '',
+    image: 'assets/dishes/sticky-rice.jpg'
   },
   {
     id: 'bowl-spoon-set',
