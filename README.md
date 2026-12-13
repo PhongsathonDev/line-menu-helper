@@ -4,7 +4,7 @@
 
 | รายการ | ข้อมูล |
 |---|---|
-| สถานะ | 🟢 พร้อมใช้งาน |
+| สถานะ | ✅ เสร็จสมบูรณ์ |
 | เว็บใช้งานจริง | https://phongsathondev.github.io/line-menu-helper/ |
 | เริ่ม | 2026-12-12 |
 | ประเภท | Static Web App (GitHub Pages) |
