@@ -326,7 +326,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'เต้าหู้ไข่ทอดราดซอสมะขามเปียก หวานอมเปรี้ยว โรยหอมเจียว',
     tasteNote: '',
-    image: 'assets/dishes/egg-tofu.jpg'
+    image: 'assets/dishes/tofu-tamarind.jpg'
   },
 
   // ========================
@@ -461,7 +461,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'ไข่ดาว หรือ ไข่เจียวสั่งเพิ่ม 10฿',
     tasteNote: '',
-    image: 'assets/dishes/kai-jiao.jpg'
+    image: 'assets/dishes/fried-egg-omelette.jpg'
   },
   {
     id: 'top-cha-om-egg',
@@ -568,7 +568,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'เผ็ดกลาง',
     summary: 'กุ้งผัดกะปิใต้ใส่สะตอ ราดข้าว 70฿ รสเค็มนัวมีพริกขี้หนูซอย',
     tasteNote: '',
-    image: 'assets/dishes/pork-stink-bean.jpg'
+    image: 'assets/dishes/rice-shrimp-kapi-sato.jpg'
   },
   {
     id: 'khao-kung-prik-sato',
@@ -582,7 +582,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'เผ็ดจัด',
     summary: 'กุ้งผัดพริกแกงใต้สีส้มแดงใส่สะตอ ราดข้าว 70฿ เผ็ดจัด',
     tasteNote: '',
-    image: 'assets/dishes/pork-stink-bean.jpg'
+    image: 'assets/dishes/rice-shrimp-curry-sato.jpg'
   },
   {
     id: 'chicken-green-sauce-rice',
@@ -600,7 +600,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'เผ็ดน้อย',
     summary: 'ข้าวสวยโปะไก่ย่างหรือไก่กรอบ ราดซอสแกงเขียวหวานข้น 60฿',
     tasteNote: '',
-    image: 'assets/dishes/green-curry.jpg'
+    image: 'assets/dishes/rice-chicken-green-sauce.jpg'
   },
   {
     id: 'chicken-panang-sauce-rice',
@@ -618,7 +618,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'เผ็ดน้อย',
     summary: 'ข้าวสวยโปะไก่ย่างหรือไก่กรอบ ราดซอสพะแนงกะทิข้น 60฿',
     tasteNote: '',
-    image: 'assets/dishes/panang.jpg'
+    image: 'assets/dishes/rice-chicken-panang-sauce.jpg'
   },
   {
     id: 'khao-khlook-kapi',
@@ -776,7 +776,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'เผ็ดกลาง',
     summary: 'เส้นขนมจีนราดแกงเขียวหวานกะทิ 60฿ เลือกไก่ต้ม/ไก่ย่าง/ไก่กรอบได้',
     tasteNote: '',
-    image: 'assets/dishes/green-curry.jpg'
+    image: 'assets/dishes/khanom-chin-green-curry.jpg'
   },
   {
     id: 'rice-fried-egg',
@@ -794,7 +794,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: '1 ฟอง 25฿, 2 ฟอง 35฿',
     tasteNote: '',
-    image: 'assets/dishes/kai-kem-dao.jpg'
+    image: 'assets/dishes/rice-fried-egg.jpg'
   },
   {
     id: 'rice-omelette',
@@ -866,7 +866,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: '1 กล่อง 39฿, 2 กล่อง 69฿ (ฟรีซอสพริก มะเขือเทศ มายองเนส)',
     tasteNote: 'เพิ่มชีสดิป +10฿, เพิ่มหัวหอม&ชีส +10฿',
-    image: 'assets/dishes/shop-fries.jpg'
+    image: 'assets/dishes/fries.jpg'
   },
   {
     id: 'popcorn-chicken',
@@ -894,7 +894,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'เซตไก่ป๊อบคู่เฟรนฟราย 59฿',
     tasteNote: '',
-    image: 'assets/dishes/popcorn-chicken.jpg'
+    image: 'assets/dishes/popcorn-fries-combo.jpg'
   },
   {
     id: 'butter-toast',
@@ -908,7 +908,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'ขนมปังปิ้งทาเนยราดนมข้นหวาน 2 ชิ้น 25฿',
     tasteNote: '',
-    image: 'assets/dishes/shop-toast.jpg'
+    image: 'assets/dishes/butter-toast.jpg'
   },
   {
     id: 'grass-jelly',
@@ -1024,7 +1024,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'ชานมเนสที 35฿',
     tasteNote: '',
-    image: 'assets/dishes/thai-tea.jpg'
+    image: 'assets/dishes/cha-nes.jpg'
   },
   {
     id: 'cafe-fresh-milk',
@@ -1127,7 +1127,7 @@ window.DEFAULT_MENU_ITEMS = [
     spiceLabel: 'ไม่เผ็ด',
     summary: 'โค้กแก้วโอ่ง 30฿',
     tasteNote: '',
-    image: 'assets/dishes/pepsi-cup.jpg'
+    image: 'assets/dishes/coke-jar.jpg'
   },
   {
     id: 'crystal-water',
