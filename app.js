@@ -2,10 +2,19 @@
   const STORAGE_KEYS = {
     customMenu: 'lmh_custom_v1_maesri',
     importedMenu: 'lmh_imported_v1_maesri',
+    dailySync: 'lmh_daily_sync_v1_maesri',
     order: 'lmh_order_v2_maesri',
     address: 'lmh_address_v1',
     includeAddress: 'lmh_include_address_v1'
   };
+
+  const ALWAYS_AVAILABLE_UTILITY_IDS = new Set([
+    'plain-rice',
+    'rice-fried-egg',
+    'rice-omelette',
+    'bowl-spoon-set',
+    'butter-toast'
+  ]);
 
   const CATEGORY_LABELS = {
     curry: 'แกง & ต้ม',
@@ -64,6 +73,9 @@
 
   const state = {
     menu: loadMenu(),
+    dailySync: loadDailySync(),
+    showUnlistedToday: false,
+    pendingDailyParse: null,
     order: loadOrder(),
     address: localStorage.getItem(STORAGE_KEYS.address) || '',
     includeAddress: localStorage.getItem(STORAGE_KEYS.includeAddress) !== 'false',
@@ -137,6 +149,26 @@
     finalOrderTextarea: document.getElementById('final-order-textarea'),
     syncPreviewBtn: document.getElementById('sync-preview-btn'),
     orderWarningBanner: document.getElementById('order-warning-banner'),
+    orderSoldoutBanner: document.getElementById('order-soldout-banner'),
+    openDailySyncBtn: document.getElementById('open-daily-sync-btn'),
+    dailySyncLabel: document.getElementById('daily-sync-label'),
+    dailySyncMeta: document.getElementById('daily-sync-meta'),
+    dailySyncActions: document.getElementById('daily-sync-actions'),
+    toggleUnlistedBtn: document.getElementById('toggle-unlisted-btn'),
+    clearDailySyncBtn: document.getElementById('clear-daily-sync-btn'),
+    dailySyncDialog: document.getElementById('daily-sync-dialog'),
+    pasteDailyBtn: document.getElementById('paste-daily-btn'),
+    clearDailyInputBtn: document.getElementById('clear-daily-input-btn'),
+    dailyMenuInput: document.getElementById('daily-menu-input'),
+    dailyParseError: document.getElementById('daily-parse-error'),
+    dailyParsePreview: document.getElementById('daily-parse-preview'),
+    previewAvailCount: document.getElementById('preview-avail-count'),
+    previewSoldoutCount: document.getElementById('preview-soldout-count'),
+    previewNewCount: document.getElementById('preview-new-count'),
+    dailyNewList: document.getElementById('daily-new-list'),
+    dailyNewChips: document.getElementById('daily-new-chips'),
+    applyDailySyncBtn: document.getElementById('apply-daily-sync-btn'),
+    resetDailySyncBtn: document.getElementById('reset-daily-sync-btn'),
     manageDialog: document.getElementById('manage-dialog'),
     addDishForm: document.getElementById('add-dish-form'),
     exportJsonBtn: document.getElementById('export-json-btn'),
@@ -221,10 +253,386 @@
     }
   }
 
+  function getLocalDateKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatThaiShortDate(dateKey) {
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const parts = String(dateKey || '').split('-');
+    if (parts.length !== 3) return dateKey || '';
+    const day = Number(parts[2]);
+    const month = months[Number(parts[1]) - 1] || parts[1];
+    return `${day} ${month}`;
+  }
+
+  function loadDailySync() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.dailySync);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.availableIds)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function saveDailySync(syncData) {
+    try {
+      if (!syncData) {
+        localStorage.removeItem(STORAGE_KEYS.dailySync);
+      } else {
+        localStorage.setItem(STORAGE_KEYS.dailySync, JSON.stringify(syncData));
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   function normalizeText(str) {
     return (str || '')
       .toLowerCase()
       .replace(/[^\u0E00-\u0E7Fa-z0-9]/gi, '');
+  }
+
+  function normalizeMatchKey(str) {
+    return (str || '')
+      .toLowerCase()
+      .replace(/ปลากะพง/g, 'ปลากระพง')
+      .replace(/คลิสตัล/g, 'คริสตัล')
+      .replace(/กระเพรา/g, 'กะเพรา')
+      .replace(/เฉาก๋วย/g, 'เฉาก๊วย')
+      .replace(/เชต/g, 'เซต')
+      .replace(/[^\u0E00-\u0E7Fa-z0-9]/gi, '');
+  }
+
+  function createMediaPlaceholder(labelText = 'ยังไม่มีรูปภาพ') {
+    const box = document.createElement('div');
+    box.className = 'dish-placeholder';
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="8"></circle>' +
+      '<circle cx="12" cy="12" r="4.5"></circle>' +
+      '</svg>';
+    const span = document.createElement('span');
+    span.textContent = labelText;
+    box.append(span);
+    return box;
+  }
+
+  function getAllKnownDishes() {
+    const ephemeral = state.dailySync?.ephemeralDishes || [];
+    const base = state.menu.map((dish) => {
+      const priceOverride = state.dailySync?.priceOverrides?.[dish.id];
+      return priceOverride ? { ...dish, price: priceOverride } : dish;
+    });
+    return [...ephemeral, ...base];
+  }
+
+  function inferCategoryFromLine(name, section) {
+    if (section === 'special' || section === 'super_special') {
+      if (/น่อง|ปีก|ไก่ทอด/.test(name) && !/ข้าว|ก๋วยเตี๋ยว|ขนมจีน/.test(name)) return 'fried';
+      return 'single';
+    }
+    if (section === 'snack') {
+      if (/น้ำ|ชา|กาแฟ|โค้ก|แป๊บซี่|เป๊ปซี่|โอ่ง/.test(name)) return 'drink';
+      return 'snack';
+    }
+    if (/แกง|ต้ม|พะแนง|มัสมั่น|พะโล้/.test(name)) return 'curry';
+    if (/ทอด|ไข่|ปลาทู|น่อง|ปีก/.test(name)) return 'fried';
+    return 'stirfry';
+  }
+
+  function inferSpiceFromName(name) {
+    if (/พริกแกง|คั่วกลิ้ง|แกงส้ม|แกงป่า|ไตปลา|แกงพริก|ผัดเผ็ด/.test(name)) return 3;
+    if (/ต้มยำ|ต้มแซ่บ|ยำ|ลาบ|มะนาว|พริกเกลือ|กะเพรา|กระเพรา|แกงคั่ว|แกงเขียวหวาน|แกงกะทิ/.test(name)) return 2;
+    if (/พริกไทยดำ|พริกอ่อน|พริกเผา|เกาหลี|พะแนง|มัสมั่น|แกงเทโพ|ต้มข่า/.test(name)) return 1;
+    return 0;
+  }
+
+  function buildMatcherLookup(menuList) {
+    const exactMap = new Map();
+    const aliasEntries = [];
+    for (const dish of menuList) {
+      const nk = normalizeMatchKey(dish.name);
+      if (nk && !exactMap.has(nk)) exactMap.set(nk, dish);
+      for (const alias of dish.aliases || []) {
+        const ak = normalizeMatchKey(alias);
+        if (ak) {
+          if (!exactMap.has(ak)) exactMap.set(ak, dish);
+          aliasEntries.push({ key: ak, dish });
+        }
+      }
+      if (nk) aliasEntries.push({ key: nk, dish });
+    }
+    aliasEntries.sort((a, b) => b.key.length - a.key.length);
+    return { exactMap, aliasEntries };
+  }
+
+  function cleanLineForMatch(rawBody, section) {
+    let text = rawBody
+      .replace(/‼️.*$/, '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const priceMatches = [...text.matchAll(/(\d+)\s*฿/g)];
+    const hasMultiOptions = /ทะเล|2\s*กล่อง|ห่อไข่/.test(text);
+    const singlePrice = priceMatches.length === 1 && !hasMultiOptions ? Number(priceMatches[0][1]) : null;
+
+    let cleanName = text
+      .replace(/ชิ้นละ\s*\d+\s*฿?/g, '')
+      .replace(/ตัวละ\s*\d+\s*฿?/g, '')
+      .replace(/\d+\s*ชิ้น\s*\d+\s*฿?/g, '')
+      .replace(/2\s*กล่อง\s*\d+\s*฿?/g, '')
+      .replace(/เส้นห่อไข่\s*\+?\d*/g, '')
+      .replace(/\d+\s*฿.*$/, '')
+      .trim();
+
+    if (section === 'special') {
+      cleanName = cleanName
+        .replace(/(หมู\/ไก่|หมู)$/, '')
+        .replace(/ไก่ต้ม\/ไก่ย่าง\/ไก่กรอบ$/, 'ไก่ต้ม/ไก่ย่าง/ไก่กรอบ')
+        .trim();
+    }
+
+    return { cleanName, rawText: text, singlePrice };
+  }
+
+  function matchDishFromLine(cleanName, section, lookup) {
+    const key = normalizeMatchKey(cleanName);
+    if (!key) return null;
+
+    if (lookup.exactMap.has(key)) return lookup.exactMap.get(key);
+
+    // Handle special variant suffixes like ขนมจีนแกงเขียวหวานไก่/ไก่ย่าง/ไก่กรอบ or ข้าวหมกไก่ต้ม/ไก่ย่าง
+    const strippedVariants = cleanName
+      .replace(/(ไก่ต้ม|ไก่ย่าง|ไก่กรอบ|หมู\/ไก่|\/ไก่ย่าง|\/ไก่กรอบ|\/ไก่)+$/g, '')
+      .trim();
+    const strippedKey = normalizeMatchKey(strippedVariants);
+    if (strippedKey && lookup.exactMap.has(strippedKey)) return lookup.exactMap.get(strippedKey);
+
+    if (section === 'special' || section === 'snack') {
+      for (const entry of lookup.aliasEntries) {
+        if (entry.key.length >= 6 && key.startsWith(entry.key)) {
+          return entry.dish;
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseDailyLineMenu(rawInput) {
+    const lines = String(rawInput || '').split(/\r?\n/);
+    let section = null;
+    let recognizedCount = 0;
+
+    const lookup = buildMatcherLookup(state.menu);
+    const availableSet = new Set();
+    const soldOutSet = new Set();
+    const availableToppings = new Set();
+    const soldOutToppings = new Set();
+    const priceOverrides = {};
+    const variantAvailability = {};
+    const ephemeralDishes = [];
+    const seenEphemeralKeys = new Set();
+
+    const toppingTargets = [
+      { key: 'ทอดมัน', lineText: 'ทอดมัน' },
+      { key: 'หมูยอทอด', lineText: 'หมูยอทอด' },
+      { key: 'กุนเชียงทอด', lineText: 'กุนเชียงทอด' },
+      { key: 'หมูก้อน', lineText: 'หมูก้อน' },
+      { key: 'ไข่ดาว', lineText: 'ไข่ดาว', standaloneId: 'top-kai-dao', variantLabel: 'ไข่ดาว' },
+      { key: 'ไข่เจียวชะอม', lineText: 'ไข่เจียวชะอม', standaloneId: 'top-cha-om-egg' },
+      { key: 'ไข่เจียว', lineText: 'ไข่เจียว', standaloneId: 'top-kai-dao', variantLabel: 'ไข่เจียว' },
+      { key: 'ไข่ข้น', lineText: 'ไข่ข้น', standaloneId: 'top-kai-khon' },
+      { key: 'ไข่ต้มยางมะตูม', lineText: 'ไข่ต้มยางมะตูม', standaloneId: 'top-kai-tom-soft' },
+      { key: 'ไข่เค็มดาว', lineText: 'ไข่เค็มดาว', standaloneId: 'top-kai-kem-dao' },
+      { key: 'ปลาทูทอด', lineText: 'ปลาทูทอด', standaloneId: 'top-pla-thu' }
+    ];
+
+    for (const rawLine of lines) {
+      const s = rawLine.trim();
+      if (!s) continue;
+
+      if (/เมนูวันนี/.test(s)) {
+        section = 'main';
+        continue;
+      }
+      if (/Topping/i.test(s)) {
+        section = 'topping';
+        continue;
+      }
+      if (/เมนูโคตรพิเศษ/.test(s)) {
+        section = 'super_special';
+        continue;
+      }
+      if (/เมนูพิเศษ/.test(s)) {
+        section = 'special';
+        continue;
+      }
+      if (/ของทานเล่น/.test(s)) {
+        section = 'snack';
+        continue;
+      }
+      if (/^ราดข้าว\s*1\s*อย่าง/.test(s)) {
+        section = null;
+        break;
+      }
+
+      let status = null;
+      let body = s;
+      if (s.startsWith('✅')) {
+        status = 'available';
+        body = s.slice(1).trim();
+      } else if (s.startsWith('❌')) {
+        status = 'sold_out';
+        body = s.slice(1).trim();
+      } else if (s.startsWith('🙏🏻')) {
+        status = 'sold_out';
+        body = s.slice(2).trim();
+      } else {
+        continue;
+      }
+
+      if (!body) continue;
+      recognizedCount += 1;
+      const activeSection = section || 'main';
+      const { cleanName, rawText, singlePrice } = cleanLineForMatch(body, activeSection);
+
+      if (activeSection === 'topping') {
+        const key = normalizeMatchKey(cleanName);
+        for (const t of toppingTargets) {
+          if (key.includes(normalizeMatchKey(t.key))) {
+            if (status === 'available') {
+              availableToppings.add(t.lineText);
+              if (t.standaloneId) availableSet.add(t.standaloneId);
+              if (t.variantLabel && t.standaloneId) {
+                variantAvailability[t.standaloneId] = variantAvailability[t.standaloneId] || [];
+                if (!variantAvailability[t.standaloneId].includes(t.variantLabel)) {
+                  variantAvailability[t.standaloneId].push(t.variantLabel);
+                }
+              }
+            } else {
+              soldOutToppings.add(t.lineText);
+              if (t.standaloneId && t.standaloneId !== 'top-kai-dao') {
+                soldOutSet.add(t.standaloneId);
+              }
+            }
+            break;
+          }
+        }
+        continue;
+      }
+
+      const matched = matchDishFromLine(cleanName, activeSection, lookup);
+      if (matched) {
+        if (status === 'available') {
+          availableSet.add(matched.id);
+          soldOutSet.delete(matched.id);
+        } else if (!availableSet.has(matched.id)) {
+          soldOutSet.add(matched.id);
+        }
+
+        if (singlePrice && !Array.isArray(matched.variants) && matched.orderMode !== 'rice_or_side') {
+          priceOverrides[matched.id] = singlePrice;
+        }
+
+        // Track protein/style variants when present in LINE text
+        if (Array.isArray(matched.variants) && matched.variants.length > 0 && status === 'available') {
+          const allowed = matched.variants
+            .filter((v) => {
+              const lbl = v.label;
+              if (/ทะเล/.test(lbl) && !/ทะเล/.test(rawText)) return false;
+              if (/ไก่กรอบ/.test(lbl) && !/ไก่กรอบ/.test(rawText) && /ไก่/.test(rawText)) return false;
+              if (/ไก่ย่าง/.test(lbl) && !/ไก่ย่าง/.test(rawText) && /ไก่/.test(rawText)) return false;
+              if (/ไก่ต้ม/.test(lbl) && !/ไก่ต้ม/.test(rawText) && /ไก่/.test(rawText)) return false;
+              if (/2\s*กล่อง/.test(lbl) && !/2\s*กล่อง/.test(rawText)) return false;
+              if (/ห่อไข่/.test(lbl) && !/ห่อไข่/.test(rawText)) return false;
+              return true;
+            })
+            .map((v) => v.label);
+          if (allowed.length > 0 && allowed.length < matched.variants.length) {
+            variantAvailability[matched.id] = allowed;
+          }
+        }
+      } else {
+        const ephKey = normalizeMatchKey(cleanName);
+        if (!ephKey || seenEphemeralKeys.has(ephKey)) continue;
+        seenEphemeralKeys.add(ephKey);
+
+        const category = inferCategoryFromLine(cleanName, activeSection);
+        const spice = inferSpiceFromName(cleanName);
+        const isRiceSide = activeSection === 'main';
+        const orderMode = isRiceSide ? 'rice_or_side' : category === 'snack' ? 'snack' : 'single';
+        const id = `daily-new-${ephemeralDishes.length + 1}-${ephKey.slice(0, 12)}`;
+
+        ephemeralDishes.push({
+          id,
+          name: cleanName,
+          aliases: [cleanName],
+          category,
+          categoryLabel: CATEGORY_LABELS[category] || 'เมนูวันนี้',
+          orderMode,
+          price: isRiceSide ? undefined : singlePrice || 60,
+          spice,
+          spiceLabel: SPICE_LABELS[spice] || 'ไม่เผ็ด',
+          summary: isRiceSide
+            ? 'เมนูพิเศษจากประกาศวันนี้ (สั่งราดข้าว 50–70฿ หรือเป็นกับ 60฿)'
+            : `เมนูใหม่จากประกาศวันนี้${singlePrice ? ` ${singlePrice}฿` : ''}`,
+          tasteNote: 'เพิ่มอัตโนมัติจากข้อความ LINE วันนี้',
+          image: '',
+          isEphemeralDaily: true
+        });
+
+        if (status === 'available') {
+          availableSet.add(id);
+        } else {
+          soldOutSet.add(id);
+        }
+      }
+    }
+
+    // Handle combined egg card if both egg toppings were explicitly sold out
+    if (soldOutToppings.has('ไข่ดาว') && soldOutToppings.has('ไข่เจียว')) {
+      soldOutSet.add('top-kai-dao');
+    }
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const dateKey = getLocalDateKey(now);
+
+    return {
+      recognizedCount,
+      dateKey,
+      dateLabel: formatThaiShortDate(dateKey),
+      syncedTime: `${hh}:${mm}`,
+      rawText: rawInput,
+      availableIds: [...availableSet],
+      soldOutIds: [...soldOutSet],
+      availableToppings: [...availableToppings],
+      soldOutToppings: [...soldOutToppings],
+      priceOverrides,
+      variantAvailability,
+      ephemeralDishes
+    };
+  }
+
+  function getDishDailyStatus(dish) {
+    const sync = state.dailySync;
+    if (!sync) return 'normal';
+    if (sync.soldOutIds.includes(dish.id)) return 'sold_out';
+    if (sync.availableIds.includes(dish.id)) return dish.isEphemeralDaily ? 'new' : 'available';
+    if (dish.orderMode === 'cafe' || ALWAYS_AVAILABLE_UTILITY_IDS.has(dish.id)) return 'always';
+    return 'unlisted';
   }
 
   function getDishCountInOrder(dishId) {
@@ -240,18 +648,31 @@
   }
 
   function getFilteredMenu() {
-    const query = normalizeText(state.search);
-    return state.menu.filter((dish) => {
+    const query = normalizeMatchKey(state.search);
+    const hasSync = Boolean(state.dailySync);
+
+    const list = getAllKnownDishes().filter((dish) => {
       if (state.category !== 'all' && dish.category !== state.category) return false;
       if (state.nonSpicyOnly && Number(dish.spice) > 0) return false;
+
+      if (hasSync && !state.showUnlistedToday) {
+        const status = getDishDailyStatus(dish);
+        if (status === 'unlisted') return false;
+      }
+
       if (!query) return true;
 
       const variantText = (dish.variants || []).map((v) => v.label).join(' ');
-      const haystack = normalizeText(
+      const haystack = normalizeMatchKey(
         [dish.name, ...(dish.aliases || []), variantText, dish.summary, dish.tasteNote, dish.spiceLabel].join(' ')
       );
       return haystack.includes(query);
     });
+
+    if (!hasSync) return list;
+
+    const rank = { new: 0, available: 1, always: 2, unlisted: 3, sold_out: 4 };
+    return list.sort((a, b) => (rank[getDishDailyStatus(a)] ?? 2) - (rank[getDishDailyStatus(b)] ?? 2));
   }
 
   function getDisplayPriceLabel(dish) {
@@ -265,14 +686,52 @@
     return dish.price ? `${dish.price}฿` : '';
   }
 
+  function renderDailySyncBar() {
+    const sync = state.dailySync;
+    if (!sync) {
+      el.openDailySyncBtn.className = 'daily-sync-trigger';
+      el.dailySyncLabel.textContent = 'วางเมนูวันนี้จาก LINE';
+      el.dailySyncMeta.textContent = '';
+      el.dailySyncMeta.className = 'daily-sync-meta';
+      el.dailySyncActions.hidden = true;
+      return;
+    }
+
+    const isStale = sync.dateKey !== getLocalDateKey();
+    const availCount = sync.availableIds.length;
+    const soldCount = sync.soldOutIds.length;
+    const newCount = sync.ephemeralDishes?.length || 0;
+
+    el.openDailySyncBtn.className = `daily-sync-trigger ${isStale ? 'is-stale' : 'is-synced'}`;
+    el.dailySyncLabel.textContent = isStale ? 'อัปเดตเมนูวันนี้' : `เมนูวันนี้ (${sync.syncedTime})`;
+
+    if (isStale) {
+      el.dailySyncMeta.textContent = `กำลังแสดงเมนูของวันที่ ${sync.dateLabel} (วันก่อนหน้า)`;
+      el.dailySyncMeta.className = 'daily-sync-meta is-stale';
+    } else {
+      const parts = [`พร้อมสั่ง ${availCount}`, `หมด ${soldCount}`];
+      if (newCount > 0) parts.push(`ใหม่ ${newCount}`);
+      el.dailySyncMeta.textContent = parts.join(' · ');
+      el.dailySyncMeta.className = 'daily-sync-meta';
+    }
+
+    el.dailySyncActions.hidden = false;
+    el.toggleUnlistedBtn.setAttribute('aria-pressed', state.showUnlistedToday ? 'true' : 'false');
+    el.toggleUnlistedBtn.textContent = state.showUnlistedToday ? 'ซ่อนเมนูที่ไม่มีวันนี้' : 'รวมเมนูที่วันนี้ไม่มี';
+  }
+
   function renderMenu() {
+    renderDailySyncBar();
     const items = getFilteredMenu();
     el.menuGrid.innerHTML = '';
 
-    const isFiltering = Boolean(state.search.trim()) || state.nonSpicyOnly;
+    const isFiltering = Boolean(state.search.trim()) || state.nonSpicyOnly || Boolean(state.dailySync);
     el.resultsMeta.hidden = !isFiltering;
-    el.resultsCount.textContent = isFiltering ? `พบ ${items.length} เมนู` : '';
-    el.activeFilterNote.textContent = state.nonSpicyOnly ? 'เฉพาะไม่เผ็ด' : '';
+    el.resultsCount.textContent = isFiltering ? `แสดง ${items.length} เมนู` : '';
+    const noteParts = [];
+    if (state.nonSpicyOnly) noteParts.push('เฉพาะไม่เผ็ด');
+    if (state.dailySync && !state.showUnlistedToday) noteParts.push('กรองตามเมนูวันนี้');
+    el.activeFilterNote.textContent = noteParts.join(' · ');
 
     if (items.length === 0) {
       el.emptyState.hidden = false;
@@ -283,27 +742,58 @@
     const fragment = document.createDocumentFragment();
     for (const dish of items) {
       const inOrderCount = getDishCountInOrder(dish.id);
+      const dailyStatus = getDishDailyStatus(dish);
+      const isSoldOut = dailyStatus === 'sold_out';
+      const isUnlisted = dailyStatus === 'unlisted';
 
       const card = document.createElement('article');
       card.className = 'dish-card';
       if (inOrderCount > 0) card.classList.add('is-selected');
+      if (isSoldOut) card.classList.add('is-sold-out');
+      if (isUnlisted) card.classList.add('is-unlisted');
 
       const cardBtn = document.createElement('button');
       cardBtn.type = 'button';
       cardBtn.className = 'dish-card-btn';
-      cardBtn.addEventListener('click', () => openDishDialog(dish.id));
+      if (isSoldOut && inOrderCount === 0) {
+        cardBtn.disabled = true;
+        cardBtn.setAttribute('aria-label', `${dish.name} (หมดแล้ว)`);
+      } else {
+        cardBtn.addEventListener('click', () => openDishDialog(dish.id));
+      }
 
       const media = document.createElement('div');
       media.className = 'dish-media';
 
-      const img = document.createElement('img');
-      img.src = dish.image;
-      img.alt = dish.name;
-      img.decoding = 'async';
-      img.onerror = () => {
-        img.src = 'assets/dishes/panang.jpg';
-      };
-      media.append(img);
+      if (dish.image) {
+        const img = document.createElement('img');
+        img.src = dish.image;
+        img.alt = dish.name;
+        img.decoding = 'async';
+        img.onerror = () => {
+          img.replaceWith(createMediaPlaceholder());
+        };
+        media.append(img);
+      } else {
+        media.append(createMediaPlaceholder(dailyStatus === 'new' ? 'เมนูใหม่ · ยังไม่มีรูป' : 'ยังไม่มีรูปภาพ'));
+      }
+
+      if (isSoldOut) {
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'dish-status-badge is-sold-out';
+        statusBadge.textContent = 'หมดแล้ว';
+        media.append(statusBadge);
+      } else if (dailyStatus === 'new') {
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'dish-status-badge is-new';
+        statusBadge.textContent = 'มาใหม่วันนี้';
+        media.append(statusBadge);
+      } else if (isUnlisted) {
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'dish-status-badge is-unlisted';
+        statusBadge.textContent = 'วันนี้ไม่มี';
+        media.append(statusBadge);
+      }
 
       if (inOrderCount > 0) {
         const badge = document.createElement('span');
@@ -446,31 +936,62 @@
     return lines.join('\n');
   }
 
+  function findSoldOutInOrder() {
+    const sync = state.dailySync;
+    if (!sync) return [];
+    const soldSet = new Set(sync.soldOutIds || []);
+    const soldToppings = new Set(sync.soldOutToppings || []);
+    const hits = [];
+
+    for (const entry of state.order) {
+      if (entry.type === 'rice_box' && Array.isArray(entry.dishes)) {
+        for (const d of entry.dishes) {
+          if (soldSet.has(d.id)) hits.push(d.name);
+        }
+      } else if (entry.dishId && soldSet.has(entry.dishId)) {
+        hits.push(entry.name);
+      }
+      for (const m of entry.modifierItems || []) {
+        if (soldToppings.has(m.lineText)) hits.push(m.lineText);
+      }
+    }
+    return [...new Set(hits)];
+  }
+
   function renderOrderUI() {
     const totalItems = state.order.reduce((acc, entry) => acc + (entry.qty || 1), 0);
     const totalPrice = computeTotalPrice();
     const formatted = buildOrderText();
+    const soldOutHits = findSoldOutInOrder();
 
     if (totalItems === 0) {
       el.orderDock.hidden = true;
       document.body.classList.remove('has-order');
       el.orderModalTotal.textContent = '';
       el.orderWarningBanner.hidden = true;
+      el.orderSoldoutBanner.hidden = true;
       el.orderSummaryLine.classList.remove('is-warn');
     } else {
       const belowMin = totalPrice < 50;
       const missing = Math.max(0, 50 - totalPrice);
       el.orderDock.hidden = false;
       document.body.classList.add('has-order');
-      el.orderSummaryLine.textContent = belowMin
-        ? `${state.order.length} รายการ · ~${totalPrice}฿ (ขาด ${missing}฿)`
-        : `${state.order.length} รายการ · ~${totalPrice}฿`;
-      el.orderSummaryLine.classList.toggle('is-warn', belowMin);
+      el.orderSummaryLine.textContent = soldOutHits.length > 0
+        ? `${state.order.length} รายการ · ~${totalPrice}฿ (มีของหมด ${soldOutHits.length})`
+        : belowMin
+          ? `${state.order.length} รายการ · ~${totalPrice}฿ (ขาด ${missing}฿)`
+          : `${state.order.length} รายการ · ~${totalPrice}฿`;
+      el.orderSummaryLine.classList.toggle('is-warn', belowMin || soldOutHits.length > 0);
       el.orderPreviewLine.textContent = formatted.replace(/\n+/g, ' / ');
       el.orderModalTotal.textContent = belowMin ? `~${totalPrice}฿ (ขั้นต่ำ 50฿)` : `~${totalPrice}฿`;
       el.orderWarningBanner.hidden = !belowMin;
       el.orderWarningBanner.textContent = belowMin
         ? `ยอด ~${totalPrice}฿ ยังไม่ถึงขั้นต่ำ 50฿ ของร้าน (ขาดอีก ${missing}฿)`
+        : '';
+      el.orderSoldoutBanner.hidden = soldOutHits.length === 0;
+      el.orderSoldoutBanner.className = 'warn-banner warn-banner-danger';
+      el.orderSoldoutBanner.textContent = soldOutHits.length > 0
+        ? `มีรายการที่ร้านแจ้งหมดแล้วในเมนูวันนี้: ${soldOutHits.join(', ')}`
         : '';
     }
 
@@ -522,10 +1043,11 @@
       const actions = document.createElement('div');
       actions.className = 'order-item-actions';
 
+      const knownDishes = getAllKnownDishes();
       const canEdit =
         entry.type === 'rice_box'
-          ? Array.isArray(entry.dishes) && entry.dishes.length > 0 && state.menu.some((d) => d.id === entry.dishes[0].id)
-          : Boolean(entry.dishId && state.menu.some((d) => d.id === entry.dishId));
+          ? Array.isArray(entry.dishes) && entry.dishes.length > 0 && knownDishes.some((d) => d.id === entry.dishes[0].id)
+          : Boolean(entry.dishId && knownDishes.some((d) => d.id === entry.dishId));
       if (canEdit) {
         const targetDishId = entry.type === 'rice_box' ? entry.dishes[0].id : entry.dishId;
         const editBtn = document.createElement('button');
@@ -629,7 +1151,7 @@
   }
 
   function openDishDialog(dishId, explicitIndex = -1) {
-    const dish = state.menu.find((d) => d.id === dishId);
+    const dish = getAllKnownDishes().find((d) => d.id === dishId);
     if (!dish) return;
     state.activeDishId = dish.id;
     state.editingOrderIndex =
@@ -648,8 +1170,24 @@
     state.targetJoinBoxIndex = -1;
     state.editingBoxDishes = isMultiBoxEdit ? structuredClone(existing.dishes) : null;
 
-    el.dishDialogImg.src = dish.image;
-    el.dishDialogImg.alt = dish.name;
+    const heroMedia = el.dishDialogImg.parentElement;
+    heroMedia?.querySelector('.dish-placeholder')?.remove();
+    if (dish.image) {
+      el.dishDialogImg.hidden = false;
+      el.dishDialogImg.src = dish.image;
+      el.dishDialogImg.alt = dish.name;
+      el.dishDialogImg.onerror = () => {
+        el.dishDialogImg.hidden = true;
+        if (!heroMedia?.querySelector('.dish-placeholder')) {
+          heroMedia?.append(createMediaPlaceholder());
+        }
+      };
+    } else {
+      el.dishDialogImg.hidden = true;
+      el.dishDialogImg.removeAttribute('src');
+      el.dishDialogImg.alt = '';
+      heroMedia?.append(createMediaPlaceholder(dish.isEphemeralDaily ? 'เมนูใหม่ · ยังไม่มีรูปจริง' : 'ยังไม่มีรูปภาพ'));
+    }
 
     if (isMultiBoxEdit) {
       el.dishDialogTitle.textContent = 'กล่องราดข้าว';
@@ -678,20 +1216,29 @@
       el.variantGroup.hidden = !hasVariants;
       el.variantChips.innerHTML = '';
       if (hasVariants) {
+        const allowedVariants = state.dailySync?.variantAvailability?.[dish.id] || null;
         const matchedIdx = existing
           ? dish.variants.findIndex((v) => v.label === existing.name)
           : -1;
-        const selectedVarIdx = matchedIdx >= 0 ? matchedIdx : 0;
+        let selectedVarIdx = matchedIdx >= 0 ? matchedIdx : 0;
+        if (allowedVariants && !allowedVariants.includes(dish.variants[selectedVarIdx]?.label)) {
+          const firstValid = dish.variants.findIndex((v) => allowedVariants.includes(v.label));
+          if (firstValid >= 0) selectedVarIdx = firstValid;
+        }
         dish.variants.forEach((variant, i) => {
+          const isUnavailable = Boolean(allowedVariants && !allowedVariants.includes(variant.label));
           const label = document.createElement('label');
           label.className = 'chip-option';
+          if (isUnavailable) label.classList.add('is-disabled');
           const radio = document.createElement('input');
           radio.type = 'radio';
           radio.name = 'dishVariant';
           radio.value = String(i);
           if (i === selectedVarIdx) radio.checked = true;
+          if (isUnavailable) radio.disabled = true;
           const span = document.createElement('span');
-          span.textContent = variant.price ? `${variant.label} (${variant.price}฿)` : variant.label;
+          const pricePart = variant.price ? `${variant.label} (${variant.price}฿)` : variant.label;
+          span.textContent = isUnavailable ? `${pricePart} · หมด` : pricePart;
           label.append(radio, span);
           el.variantChips.append(label);
         });
@@ -700,7 +1247,10 @@
       const supportsRiceBox = dish.orderMode === 'rice_or_side';
       el.servingModeGroup.hidden = !supportsRiceBox;
       if (supportsRiceBox) {
-        const hasTopping = Number(dish.toppingPrice) > 0;
+        const soldToppingSet = new Set(state.dailySync?.soldOutToppings || []);
+        const dishToppingKey = dish.id === 'tod-man' ? 'ทอดมัน' : dish.id === 'moo-kon-thot' ? 'หมูก้อน' : dish.name;
+        const toppingSoldOut = soldToppingSet.has(dishToppingKey);
+        const hasTopping = Number(dish.toppingPrice) > 0 && !toppingSoldOut;
         el.toppingModeOption.hidden = !hasTopping;
         if (hasTopping) {
           el.toppingModeLabel.textContent = `Topping ${dish.toppingPrice}฿`;
@@ -749,23 +1299,29 @@
           : 'ตัวเลือกเพิ่มเติม';
 
     const existingModTexts = new Set((existing?.modifierItems || []).map((m) => m.lineText));
+    const soldOutToppings = new Set(state.dailySync?.soldOutToppings || []);
     el.modifierChips.innerHTML = '';
     el.extraModifierChips.innerHTML = '';
     let hasExtras = false;
     let hasCheckedExtra = false;
     modifiers.forEach((mod, idx) => {
+      const isSoldOutMod = soldOutToppings.has(mod.lineText);
       const label = document.createElement('label');
       label.className = 'chip-option';
+      if (isSoldOutMod) label.classList.add('is-disabled');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.name = 'modifier';
       cb.value = String(idx);
+      if (isSoldOutMod && !existingModTexts.has(mod.lineText)) {
+        cb.disabled = true;
+      }
       if (existingModTexts.has(mod.lineText)) {
         cb.checked = true;
         if (mod.primary === false) hasCheckedExtra = true;
       }
       const span = document.createElement('span');
-      span.textContent = mod.label;
+      span.textContent = isSoldOutMod ? `${mod.label} (หมด)` : mod.label;
       label.append(cb, span);
       if (mod.primary === false) {
         hasExtras = true;
@@ -798,7 +1354,7 @@
 
   function handleAddDishSubmit(event) {
     event.preventDefault();
-    const dish = state.menu.find((d) => d.id === state.activeDishId);
+    const dish = getAllKnownDishes().find((d) => d.id === state.activeDishId);
     if (!dish) return;
 
     const qty = Math.max(1, Number(el.qtyValue.textContent) || 1);
@@ -1122,7 +1678,7 @@
 
     if (!name || !summary) return;
 
-    let image = urlInput || 'assets/dishes/panang.jpg';
+    let image = urlInput || '';
     if (fileInput.files && fileInput.files[0]) {
       try {
         image = await compressImageFile(fileInput.files[0]);
@@ -1185,6 +1741,64 @@
     }
   }
 
+  function updateDailyParsePreview() {
+    const raw = el.dailyMenuInput.value;
+    if (!raw.trim()) {
+      state.pendingDailyParse = null;
+      el.dailyParseError.hidden = true;
+      el.dailyParsePreview.hidden = true;
+      el.applyDailySyncBtn.disabled = true;
+      return;
+    }
+
+    const parsed = parseDailyLineMenu(raw);
+    if (parsed.recognizedCount === 0) {
+      state.pendingDailyParse = null;
+      el.dailyParsePreview.hidden = true;
+      el.dailyParseError.hidden = false;
+      el.dailyParseError.textContent = 'ไม่พบบรรทัดเมนูที่มีเครื่องหมาย ✅ หรือ ❌ กรุณาก๊อปโพสต์เมนูวันนี้จากแชท LINE มาวาง';
+      el.applyDailySyncBtn.disabled = true;
+      return;
+    }
+
+    state.pendingDailyParse = parsed;
+    el.dailyParseError.hidden = true;
+    el.dailyParsePreview.hidden = false;
+    el.applyDailySyncBtn.disabled = false;
+
+    el.previewAvailCount.textContent = String(parsed.availableIds.length);
+    el.previewSoldoutCount.textContent = String(parsed.soldOutIds.length);
+    el.previewNewCount.textContent = String(parsed.ephemeralDishes.length);
+
+    el.dailyNewChips.innerHTML = '';
+    if (parsed.ephemeralDishes.length > 0) {
+      el.dailyNewList.hidden = false;
+      for (const item of parsed.ephemeralDishes) {
+        const chip = document.createElement('span');
+        chip.className = 'daily-new-chip';
+        chip.textContent = item.name;
+        el.dailyNewChips.append(chip);
+      }
+    } else {
+      el.dailyNewList.hidden = true;
+    }
+  }
+
+  function openDailySyncDialog() {
+    el.dailyMenuInput.value = state.dailySync?.rawText || '';
+    el.resetDailySyncBtn.hidden = !state.dailySync;
+    updateDailyParsePreview();
+    el.dailySyncDialog.showModal();
+  }
+
+  function clearDailySyncState() {
+    state.dailySync = null;
+    state.showUnlistedToday = false;
+    saveDailySync(null);
+    renderOrderUI();
+    renderMenu();
+  }
+
   function bindEvents() {
     el.searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
@@ -1208,10 +1822,59 @@
       state.search = '';
       state.nonSpicyOnly = false;
       state.category = 'all';
+      if (state.dailySync) state.showUnlistedToday = true;
       el.searchInput.value = '';
       el.nonSpicyOnly.checked = false;
       updateCategoryPills();
       renderMenu();
+    });
+
+    el.openDailySyncBtn.addEventListener('click', openDailySyncDialog);
+
+    el.toggleUnlistedBtn.addEventListener('click', () => {
+      state.showUnlistedToday = !state.showUnlistedToday;
+      renderMenu();
+    });
+
+    el.clearDailySyncBtn.addEventListener('click', () => {
+      clearDailySyncState();
+    });
+
+    el.dailyMenuInput.addEventListener('input', updateDailyParsePreview);
+
+    el.clearDailyInputBtn.addEventListener('click', () => {
+      el.dailyMenuInput.value = '';
+      updateDailyParsePreview();
+      el.dailyMenuInput.focus();
+    });
+
+    el.pasteDailyBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          el.dailyMenuInput.value = text;
+          updateDailyParsePreview();
+        }
+      } catch {
+        el.dailyParseError.hidden = false;
+        el.dailyParseError.textContent = 'เบราว์เซอร์ไม่อนุญาตให้อ่านคลิปบอร์ดอัตโนมัติ กดวาง (Ctrl+V / แตะค้างเพื่อวาง) ในช่องด้านล่างได้เลย';
+        el.dailyMenuInput.focus();
+      }
+    });
+
+    el.applyDailySyncBtn.addEventListener('click', () => {
+      if (!state.pendingDailyParse) return;
+      state.dailySync = state.pendingDailyParse;
+      state.showUnlistedToday = false;
+      saveDailySync(state.dailySync);
+      el.dailySyncDialog.close();
+      renderOrderUI();
+      renderMenu();
+    });
+
+    el.resetDailySyncBtn.addEventListener('click', () => {
+      clearDailySyncState();
+      el.dailySyncDialog.close();
     });
 
     el.dishCustomizeForm.addEventListener('change', (e) => {

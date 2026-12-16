@@ -30,7 +30,7 @@ html {
   font-family: var(--font-sans);
   color: var(--ink);
   background-color: var(--bg);
-  scroll-padding-block-start: 112px;
+  scroll-padding-block-start: 148px;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -223,6 +223,112 @@ button {
   border-block-end-color: var(--ink);
 }
 
+/* Daily LINE Menu Sync Strip */
+.daily-sync-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-block: 2px;
+}
+
+.daily-sync-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-inline-size: 0;
+}
+
+.daily-sync-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  min-block-size: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.daily-sync-trigger:hover {
+  border-color: var(--ink);
+  background-color: var(--surface-subtle);
+}
+
+.daily-sync-trigger.is-synced {
+  border-color: var(--border-strong);
+  color: var(--ink);
+  background-color: var(--surface-subtle);
+}
+
+.daily-sync-trigger.is-stale {
+  border-color: #FDE68A;
+  color: #92400E;
+  background-color: #FFFBEB;
+}
+
+.daily-sync-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 999px;
+  background-color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.daily-sync-trigger.is-synced .daily-sync-dot {
+  background-color: var(--accent);
+}
+
+.daily-sync-trigger.is-stale .daily-sync-dot {
+  background-color: var(--amber);
+}
+
+.daily-sync-meta {
+  font-size: 0.76rem;
+  color: var(--ink-subtle);
+  white-space: nowrap;
+}
+
+.daily-sync-meta.is-stale {
+  color: #92400E;
+  font-weight: 500;
+}
+
+.daily-sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  min-block-size: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--ink-subtle);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.chip-toggle[aria-pressed="true"] {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: #FFFFFF;
+}
+
 /* Inputs inside modals */
 .slip-preview-box textarea,
 .manage-form input[type="text"],
@@ -309,6 +415,12 @@ button {
 
 .btn-quiet:hover {
   color: var(--ink);
+}
+
+.btn-sm {
+  min-block-size: 32px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
 }
 
 .btn-full {
@@ -411,6 +523,33 @@ button {
   transition: transform 0.2s ease;
 }
 
+.dish-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  background-color: var(--surface-subtle);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.dish-placeholder svg {
+  inline-size: 28px;
+  block-size: 28px;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.dish-placeholder span {
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 @media (hover: hover) {
   .dish-card-btn:hover .dish-media img {
     transform: scale(1.03);
@@ -429,6 +568,56 @@ button {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
+}
+
+.dish-status-badge {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  max-inline-size: calc(100% - 16px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dish-status-badge.is-sold-out {
+  background-color: rgba(220, 38, 38, 0.92);
+  color: #FFFFFF;
+}
+
+.dish-status-badge.is-new {
+  background-color: rgba(17, 17, 17, 0.88);
+  color: #FFFFFF;
+}
+
+.dish-status-badge.is-unlisted {
+  background-color: rgba(82, 82, 91, 0.88);
+  color: #FFFFFF;
+}
+
+.dish-card.is-sold-out .dish-card-btn,
+.dish-card.is-unlisted .dish-card-btn {
+  opacity: 0.52;
+}
+
+.dish-card.is-sold-out .dish-card-btn:disabled {
+  cursor: not-allowed;
+}
+
+.dish-card.is-sold-out .dish-media img,
+.dish-card.is-unlisted .dish-media img {
+  filter: grayscale(85%);
+}
+
+@media (hover: hover) {
+  .dish-card.is-sold-out .dish-card-btn:hover .dish-media img {
+    transform: none;
+  }
 }
 
 .dish-info {
@@ -716,6 +905,7 @@ dialog::backdrop {
 }
 
 .dish-hero-media {
+  position: relative;
   margin: 0;
   border-radius: var(--radius-sm);
   overflow: clip;
@@ -815,6 +1005,12 @@ dialog::backdrop {
 
 .chip-option:has(input:checked) input {
   accent-color: #FFFFFF;
+}
+
+.chip-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
 .box-dish-pill {
@@ -1095,6 +1291,134 @@ dialog::backdrop {
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.45;
+}
+
+.warn-banner-danger {
+  background-color: #FEF2F2;
+  border-color: #FECACA;
+  color: #991B1B;
+}
+
+/* Daily LINE Sync Dialog */
+.daily-sync-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.daily-sync-body .muted-note {
+  margin: 0;
+}
+
+.daily-paste-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.daily-textarea-wrap textarea {
+  inline-size: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-subtle);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-block-size: 150px;
+}
+
+.daily-textarea-wrap textarea:focus {
+  background-color: var(--surface);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.daily-preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.daily-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  text-align: center;
+}
+
+.daily-stat-num {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.daily-stat-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--ink-subtle);
+  white-space: nowrap;
+}
+
+.daily-stat-lbl::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.daily-stat-pill.is-avail .daily-stat-lbl::before {
+  background-color: var(--accent);
+}
+
+.daily-stat-pill.is-soldout .daily-stat-lbl::before {
+  background-color: var(--chili);
+}
+
+.daily-stat-pill.is-new .daily-stat-lbl::before {
+  background-color: var(--amber);
+}
+
+.daily-new-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-new-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.daily-new-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 
 /* Confirmation Modal */

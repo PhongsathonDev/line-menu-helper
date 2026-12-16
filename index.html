@@ -38,6 +38,20 @@
         </label>
       </div>
 
+      <div class="daily-sync-strip" id="daily-sync-strip">
+        <div class="daily-sync-main">
+          <button type="button" class="daily-sync-trigger" id="open-daily-sync-btn">
+            <span class="daily-sync-dot" id="daily-sync-dot" aria-hidden="true"></span>
+            <span id="daily-sync-label">วางเมนูวันนี้จาก LINE</span>
+          </button>
+          <span class="daily-sync-meta" id="daily-sync-meta" role="status" aria-atomic="true"></span>
+        </div>
+        <div class="daily-sync-actions" id="daily-sync-actions" hidden>
+          <button type="button" class="chip-toggle" id="toggle-unlisted-btn" aria-pressed="false">รวมเมนูที่วันนี้ไม่มี</button>
+          <button type="button" class="btn-link" id="clear-daily-sync-btn">ล้าง</button>
+        </div>
+      </div>
+
       <div class="category-tabs" role="tablist" aria-label="หมวดหมู่เมนู">
         <button type="button" class="tab-btn is-active" data-category="all" role="tab" aria-selected="true">ทั้งหมด</button>
         <button type="button" class="tab-btn" data-category="curry" role="tab" aria-selected="false">แกง &amp; ต้ม</button>
@@ -224,6 +238,7 @@
           <textarea id="final-order-textarea" rows="5"></textarea>
         </div>
 
+        <p class="warn-banner" id="order-soldout-banner" role="status" hidden></p>
         <p class="warn-banner" id="order-warning-banner" role="status" hidden></p>
 
         <div class="dialog-actions copy-dialog-actions">
@@ -315,7 +330,7 @@
           <div>
             <label class="field-label" for="new-dish-image-url">ลิงก์รูปภาพ หรือเลือกรูปจากเครื่อง</label>
             <div class="image-input-stack">
-              <input type="url" id="new-dish-image-url" placeholder="https://... (ถ้าเว้นว่างจะใช้รูปตัวอย่าง)">
+              <input type="url" id="new-dish-image-url" placeholder="https://... (ถ้าเว้นว่างจะแสดงว่ายังไม่มีรูปภาพ)">
               <input type="file" id="new-dish-image-file" accept="image/*">
             </div>
           </div>
@@ -381,6 +396,66 @@
         <div class="payment-actions">
           <a href="assets/payment-qr.jpg" download="maesri-payment-qr.jpg" class="btn btn-outline">บันทึกรูป QR</a>
           <button type="button" class="btn btn-primary" id="close-payment-btn">เสร็จสิ้น</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal 6: Daily LINE Menu Sync -->
+  <dialog id="daily-sync-dialog" closedby="any" aria-labelledby="daily-sync-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h1 id="daily-sync-dialog-title" class="dialog-title">ซิงก์เมนูวันนี้จาก LINE</h1>
+        <form method="dialog">
+          <button type="submit" class="btn-icon-close" aria-label="ปิดหน้าต่าง">✕</button>
+        </form>
+      </div>
+
+      <div class="daily-sync-body">
+        <p class="muted-note">
+          ก๊อปข้อความประกาศเมนูจากแชท LINE (ที่มี ✅ / ❌) มาวาง ระบบจะซ่อนเมนูที่วันนี้ไม่ได้ทำ ติดป้ายเมนูที่หมด และเพิ่มเมนูใหม่วันนี้ให้อัตโนมัติ
+        </p>
+
+        <div class="daily-paste-toolbar">
+          <button type="button" class="btn btn-outline btn-sm" id="paste-daily-btn">วางจากคลิปบอร์ด</button>
+          <button type="button" class="btn-link" id="clear-daily-input-btn">ล้างข้อความ</button>
+        </div>
+
+        <div class="daily-textarea-wrap">
+          <label class="sr-only" for="daily-menu-input">ข้อความเมนูวันนี้จาก LINE</label>
+          <textarea
+            id="daily-menu-input"
+            rows="8"
+            placeholder="วางข้อความเมนูจาก LINE ที่นี่ เช่น&#10;🫕 เมนูวันนี้ 🥘&#10;✅แกงไตปลา&#10;❌ใบเหลียงผัดไข่..."
+          ></textarea>
+        </div>
+
+        <p class="warn-banner warn-banner-danger" id="daily-parse-error" role="status" hidden></p>
+
+        <div class="daily-preview-box" id="daily-parse-preview" role="status" aria-atomic="true" hidden>
+          <div class="daily-stat-grid">
+            <div class="daily-stat-pill is-avail">
+              <span class="daily-stat-num" id="preview-avail-count">0</span>
+              <span class="daily-stat-lbl">พร้อมสั่ง (✅)</span>
+            </div>
+            <div class="daily-stat-pill is-soldout">
+              <span class="daily-stat-num" id="preview-soldout-count">0</span>
+              <span class="daily-stat-lbl">หมดแล้ว (❌)</span>
+            </div>
+            <div class="daily-stat-pill is-new">
+              <span class="daily-stat-num" id="preview-new-count">0</span>
+              <span class="daily-stat-lbl">เมนูใหม่วันนี้</span>
+            </div>
+          </div>
+          <div class="daily-new-list" id="daily-new-list" hidden>
+            <span class="field-label">เมนูใหม่ที่เพิ่มให้ชั่วคราว:</span>
+            <div class="daily-new-chips" id="daily-new-chips"></div>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-primary btn-full" id="apply-daily-sync-btn" disabled>ใช้เมนูวันนี้</button>
+          <button type="button" class="btn btn-quiet danger-text" id="reset-daily-sync-btn" hidden>เลิกใช้เมนูวันนี้ (กลับไปดูทั้งหมด)</button>
         </div>
       </div>
     </div>
